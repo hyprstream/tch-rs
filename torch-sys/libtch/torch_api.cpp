@@ -29,23 +29,46 @@
 thread_local char *torch_last_err = nullptr;
 
 __attribute__((constructor))
-static void init_rocm_runtime() {
-#ifdef USE_ROCM
-    // Try LIBTORCH environment variable first
+static void init_gpu_runtime() {
     const char* libtorch_path = std::getenv("LIBTORCH");
+    std::string lib_path;
+
     if (libtorch_path) {
-        std::string base_path(libtorch_path);
-        std::string lib_path = base_path + "/lib/";
-        
+        lib_path = std::string(libtorch_path) + "/lib/";
+    }
+
+#ifdef USE_ROCM
+    if (!lib_path.empty()) {
         if (dlopen((lib_path + "libtorch.so").c_str(), RTLD_LAZY | RTLD_GLOBAL) &&
             dlopen((lib_path + "libtorch_hip.so").c_str(), RTLD_LAZY | RTLD_GLOBAL)) {
-            return; // Successfully loaded from LIBTORCH path
+            return;
         }
     }
-    
-    // Fallback to system library search paths
     dlopen("libtorch.so", RTLD_LAZY | RTLD_GLOBAL);
     dlopen("libtorch_hip.so", RTLD_LAZY | RTLD_GLOBAL);
+#endif
+
+#ifdef USE_CUDA_DLOPEN
+    if (!lib_path.empty()) {
+        // Try unified CUDA library first
+        void* unified = dlopen((lib_path + "libtorch_cuda.so").c_str(), RTLD_LAZY | RTLD_GLOBAL);
+        if (dlopen((lib_path + "libtorch.so").c_str(), RTLD_LAZY | RTLD_GLOBAL) && unified) {
+            return;
+        }
+        // Try split CUDA libraries (cuda_cpp + cuda_cu)
+        void* cpp = dlopen((lib_path + "libtorch_cuda_cpp.so").c_str(), RTLD_LAZY | RTLD_GLOBAL);
+        void* cu = dlopen((lib_path + "libtorch_cuda_cu.so").c_str(), RTLD_LAZY | RTLD_GLOBAL);
+        if (dlopen((lib_path + "libtorch.so").c_str(), RTLD_LAZY | RTLD_GLOBAL) && (cpp || cu)) {
+            return;
+        }
+    }
+    // Fallback to system library search paths
+    void* unified = dlopen("libtorch_cuda.so", RTLD_LAZY | RTLD_GLOBAL);
+    if (!unified) {
+        dlopen("libtorch_cuda_cpp.so", RTLD_LAZY | RTLD_GLOBAL);
+        dlopen("libtorch_cuda_cu.so", RTLD_LAZY | RTLD_GLOBAL);
+    }
+    dlopen("libtorch.so", RTLD_LAZY | RTLD_GLOBAL);
 #endif
 }
 

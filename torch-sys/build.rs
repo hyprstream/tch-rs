@@ -387,14 +387,23 @@ impl SystemInfo {
                     .flag(format!("-D_GLIBCXX_USE_CXX11_ABI={}", self.cxx11_abi))
                     .flag("-DGLOG_USE_GLOG_EXPORT")
                     .files(&c_files);
-                
-                // Check for HIP support
+
+                // Check for HIP support and enable RTLD_GLOBAL loading
                 let use_hip = self.libtorch_lib_dir.join("libtorch_hip.so").exists() ||
                               self.libtorch_lib_dir.join("torch_hip.dll").exists();
                 if use_hip {
                     build.define("USE_ROCM", None);
                 }
-                
+
+                // Check for CUDA support and enable RTLD_GLOBAL loading
+                let use_cuda_dlopen =
+                    self.libtorch_lib_dir.join("libtorch_cuda.so").exists() ||
+                    self.libtorch_lib_dir.join("libtorch_cuda_cpp.so").exists() ||
+                    self.libtorch_lib_dir.join("libtorch_cuda_cu.so").exists();
+                if use_cuda_dlopen {
+                    build.define("USE_CUDA_DLOPEN", None);
+                }
+
                 build.compile("tch");
             }
             Os::Windows => {
@@ -410,14 +419,23 @@ impl SystemInfo {
                     .flag("/std:c++17")
                     .flag("/p:DefineConstants=GLOG_USE_GLOG_EXPORT")
                     .files(&c_files);
-                
-                // Check for HIP support
+
+                // Check for HIP support and enable RTLD_GLOBAL loading
                 let use_hip = self.libtorch_lib_dir.join("libtorch_hip.so").exists() ||
                               self.libtorch_lib_dir.join("torch_hip.dll").exists();
                 if use_hip {
                     build.define("USE_ROCM", None);
                 }
-                
+
+                // Check for CUDA support and enable RTLD_GLOBAL loading
+                let use_cuda_dlopen =
+                    self.libtorch_lib_dir.join("torch_cuda.dll").exists() ||
+                    self.libtorch_lib_dir.join("libtorch_cuda.so").exists() ||
+                    self.libtorch_lib_dir.join("libtorch_cuda_cpp.so").exists();
+                if use_cuda_dlopen {
+                    build.define("USE_CUDA_DLOPEN", None);
+                }
+
                 build.compile("tch");
             }
         };
