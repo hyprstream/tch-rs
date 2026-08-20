@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
-const TORCH_VERSION: &str = "2.10.0";
+const TORCH_VERSION: &str = "2.11.0";
 const PYTHON_PRINT_PYTORCH_DETAILS: &str = r"
 import torch
 from torch.utils import cpp_extension
@@ -158,7 +158,7 @@ fn version_check(version: &str) -> Result<()> {
         return Ok(());
     }
     let version = version.trim();
-    // Typical version number is 2.10.0+cpu or 2.10.0+cu129
+    // Typical version number is 2.11.0+cpu or 2.11.0+cu130
     let version = match version.split_once('+') {
         None => version,
         Some((version, _)) => version,
@@ -317,6 +317,7 @@ impl SystemInfo {
                         "cu124" => "%2Bcu124",
                         "cu126" => "%2Bcu126",
                         "cu128" => "%2Bcu128",
+                        "cu130" => "%2Bcu130",
                         _ => anyhow::bail!("unsupported device {device}, TORCH_CUDA_VERSION may be set incorrectly?"),
                     }
                 ),
@@ -343,6 +344,7 @@ impl SystemInfo {
                         "cu124" => "%2Bcu124",
                         "cu126" => "%2Bcu126",
                         "cu128" => "%2Bcu128",
+                        "cu130" => "%2Bcu130",
                         _ => ""
                     }),
             };
